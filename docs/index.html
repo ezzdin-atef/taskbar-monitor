@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taskbar Monitor: CPU and RAM usage in the Windows 11 taskbar</title>
+<meta name="description" content="Free, tiny Windows 11 app that shows live CPU and RAM usage inside the taskbar. See every core, find the apps using the most memory, and limit their CPU.">
+<link rel="canonical" href="https://ezzdin-atef.github.io/taskbar-monitor/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Ezzdin Atef">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0d5f47">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Taskbar Monitor">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://ezzdin-atef.github.io/taskbar-monitor/">
+<meta property="og:title" content="Taskbar Monitor: CPU and RAM usage in the Windows 11 taskbar">
+<meta property="og:description" content="Live CPU and memory inside the Windows 11 taskbar. Free, small, and light on your PC.">
+<meta property="og:image" content="https://ezzdin-atef.github.io/taskbar-monitor/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Taskbar Monitor showing CPU and memory usage above the Windows 11 taskbar">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script>
+try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://ezzdin-atef.github.io/taskbar-monitor/#app",
+      "name": "Taskbar Monitor",
+      "description": "Shows live CPU and RAM usage inside the Windows 11 taskbar and lets you limit the CPU use of individual apps.",
+      "url": "https://ezzdin-atef.github.io/taskbar-monitor/",
+      "image": "https://ezzdin-atef.github.io/taskbar-monitor/img/social.png",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Windows 11",
+      "processorRequirements": "x64",
+      "downloadUrl": "https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe",
+      "releaseNotes": "https://github.com/ezzdin-atef/taskbar-monitor/releases",
+      "featureList": [
+        "Live CPU and RAM usage in the taskbar",
+        "Usage of every logical processor",
+        "Memory and CPU use per app",
+        "Efficiency mode and CPU limit per app",
+        "Low memory alert",
+        "Follows the Windows light and dark theme"
+      ],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "Ezzdin Atef", "url": "https://github.com/ezzdin-atef" }
+    },
+    {
+      "@type": "WebSite",
+      "name": "Taskbar Monitor",
+      "url": "https://ezzdin-atef.github.io/taskbar-monitor/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="desktop">
+  <svg class="wallpaper" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-60 560 330 250 560 440 1260 -60"/></svg>
+
+  <header class="wrap top">
+    <a class="brand" href="./"><img src="img/logo.png" width="32" height="32" alt="">Taskbar Monitor</a>
+    <nav aria-label="Main">
+      <a href="#resources">Resource use</a>
+      <a href="#limits">App limits</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/ezzdin-atef/taskbar-monitor">GitHub</a>
+    </nav>
+    <button class="theme" type="button" id="theme">Dark mode</button>
+  </header>
+
+  <main id="main" class="wrap hero">
+    <div class="pitch">
+      <h1>See CPU and RAM usage in your Windows&nbsp;11 taskbar</h1>
+      <p class="lead">Taskbar Monitor keeps live CPU and memory readings next to your clock. Click them to see every core, find the app that is slowing things down, and rein it in.</p>
+      <p class="actions">
+        <a class="button" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe">Download for Windows</a>
+        <a class="quiet" href="https://github.com/ezzdin-atef/taskbar-monitor">View the source</a>
+      </p>
+      <p class="fine">Free for 64-bit Windows 11. The installer is under 400&nbsp;KB and needs no administrator rights.</p>
+
+      <fieldset class="try">
+        <legend>Try it with sample data</legend>
+        <div class="segments" id="layouts">
+          <label><input type="radio" name="layout" value="full" checked><span>Full</span></label>
+          <label><input type="radio" name="layout" value="compact"><span>Compact</span></label>
+          <label><input type="radio" name="layout" value="mini"><span>Mini</span></label>
+        </div>
+        <label class="switch"><input type="checkbox" id="busy"><span></span>Heavy load</label>
+      </fieldset>
+    </div>
+
+    <div class="flyout" id="flyout" role="group" aria-label="Demo of the Taskbar Monitor panel">
+      <p class="flyout-title">Performance</p>
+      <div class="card">
+        <p class="metric"><span>CPU</span><b data-cpu>23%</b></p>
+        <svg class="graph cpu" viewBox="0 0 59 100" preserveAspectRatio="none" aria-hidden="true"><path class="area"/><path class="line"/></svg>
+        <div class="cores" id="cores" aria-hidden="true"></div>
+      </div>
+      <div class="card">
+        <p class="metric"><span>Memory</span><b data-ram>58%</b></p>
+        <p class="gb"><span id="gb">9.1</span> of 15.7 GB in use</p>
+        <svg class="graph ram" viewBox="0 0 59 100" preserveAspectRatio="none" aria-hidden="true"><path class="area"/><path class="line"/></svg>
+      </div>
+    </div>
+  </main>
+
+  <div class="taskbar">
+    <div class="dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="tray">
+      <button class="widget" id="widget" type="button" data-layout="full" aria-expanded="true" aria-controls="flyout" aria-label="Taskbar Monitor demo: show or hide the panel">
+        <span class="block"><span class="row"><span class="name">CPU</span><b data-cpu>23%</b></span><svg class="graph cpu" viewBox="0 0 59 100" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg><span class="bar cpu"><i></i></span></span>
+        <span class="block"><span class="row"><span class="name">RAM</span><b data-ram>58%</b></span><svg class="graph ram" viewBox="0 0 59 100" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg><span class="bar ram"><i></i></span></span>
+      </button>
+      <span class="clock" id="clock" aria-hidden="true">10:24 AM</span>
+    </div>
+  </div>
+</div>
+
+<section id="resources" class="wrap">
+  <h2>A monitor should not show up in its own readings</h2>
+  <p class="intro">We ran Taskbar Monitor for seven minutes in its heaviest setup: the Full layout with graphs, updating every second. Drawn to scale, both amounts below would be thinner than a pixel, so we made them three pixels wide.</p>
+
+  <div class="scales">
+    <figure>
+      <figcaption><b>0.03% of the CPU</b><span>on average, out of all 12 logical processors</span></figcaption>
+      <div class="scale cpu"><i></i></div>
+      <div class="ends" aria-hidden="true"><span>0%</span><span>100% of the CPU</span></div>
+    </figure>
+    <figure>
+      <figcaption><b>11 MB of memory</b><span>on average, as counted by Task Manager</span></figcaption>
+      <div class="scale ram"><i></i></div>
+      <div class="ends" aria-hidden="true"><span>0</span><span>16 GB</span></div>
+    </figure>
+  </div>
+
+  <div class="why">
+    <p><b>It skips work you would not see.</b> Compact and Mini only redraw when a number changes, and everything pauses while the PC is locked.</p>
+    <p><b>It looks at apps only when asked.</b> Usage per app is read while the Apps page is open, a limit is on, or a low memory alert is due.</p>
+    <p><b>It gives way to everything else.</b> The app runs in Windows efficiency mode, so your other programs come first.</p>
+    <p><b>It stays offline.</b> The app makes no network connections. Nothing about your PC leaves it.</p>
+  </div>
+  <p class="fine">Measured with version 1.0.0 on a Windows 11 PC with 12 logical processors, panel closed and no app limits. Your numbers will vary with your hardware and settings.</p>
+</section>
+
+<section id="limits" class="tint">
+  <div class="wrap split">
+    <div class="shots two">
+      <picture data-shot="apps"><img src="img/apps-light.webp" width="656" height="832" alt="Apps page listing Chrome, Photoshop, Code and others with their CPU and memory use" loading="lazy"></picture>
+      <picture data-shot="appdetails"><img src="img/appdetails-light.webp" width="656" height="672" alt="Page for one app with an efficiency mode switch and a CPU limit set to 10%" loading="lazy"></picture>
+    </div>
+    <div class="limits-text">
+      <h2>Find the greedy app, then limit it</h2>
+      <p>The Apps page adds up all the processes of each program, so 24 Chrome processes read as one number. Sort by memory or CPU, then pick an app to hold back.</p>
+      <dl>
+        <dt>Efficiency mode</dt>
+        <dd>Gives other apps priority while this one is in the background. It switches off while you are using the app.</dd>
+        <dt>CPU limit</dt>
+        <dd>Holds the whole app to about 10, 25 or 50% of the CPU, even while you use it.</dd>
+        <dt>Low memory alert</dt>
+        <dd>When memory stays above 90% for 10 seconds, a notification names the app using the most.</dd>
+      </dl>
+      <p class="fine">Limits are remembered per app and removed when Taskbar Monitor exits. Apps running as administrator and parts of Windows cannot be limited.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap split flip">
+  <div>
+    <h2>Looks like it came with Windows</h2>
+    <p>The readings follow your light or dark theme and turn red at 90%. The panel picks up your accent color too.</p>
+    <p>Choose graphs, two short lines, or two small bars. Show CPU, memory or both, on the left of the taskbar or beside the system tray, updating every 1, 2 or 5 seconds.</p>
+    <p>Everything is on one page of settings, and right-clicking the readings gets you to Task Manager.</p>
+  </div>
+  <div class="shots">
+    <picture data-shot="settings"><img src="img/settings-light.webp" width="656" height="800" alt="Settings page with layout, update interval, position, low memory alert and start with Windows" loading="lazy"></picture>
+  </div>
+</section>
+
+<section id="install" class="tint">
+  <div class="wrap">
+    <h2>Install it in under a minute</h2>
+    <ol class="steps">
+      <li><b>Download the installer.</b> It installs for your account only, so there is no administrator prompt.</li>
+      <li><b>Run TaskbarMonitor-Setup.exe.</b> The app is not code-signed, so Windows may warn you the first time. Choose More info, then Run anyway.</li>
+      <li><b>Look next to your clock.</b> Left-click the readings for the panel, right-click for the menu.</li>
+    </ol>
+    <p class="actions">
+      <a class="button" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe">Download for Windows</a>
+      <a class="quiet" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/latest">Get the portable version</a>
+    </p>
+  </div>
+</section>
+
+<section class="wrap faq">
+  <h2>Questions</h2>
+  <div>
+    <details><summary>How do I show CPU and RAM usage in the Windows 11 taskbar?</summary><p>Windows 11 has no built-in setting for it. Install Taskbar Monitor and the readings appear in the taskbar next to the system tray. Turn on Start with Windows in its settings to have them there every time you sign in.</p></details>
+    <details><summary>Will it slow down my PC?</summary><p>In our test it averaged 0.03% of the CPU and 11 MB of memory with the most demanding settings. Choosing Compact, Mini or a longer update interval means less work still.</p></details>
+    <details><summary>Can it limit how much memory an app uses?</summary><p>No, on purpose. Windows can only enforce a memory limit by moving the app's memory to disk or refusing it more, which makes apps slow or crash. The low memory alert tells you which app to close instead.</p></details>
+    <details><summary>Does it work with more than one monitor?</summary><p>Yes, but the readings are shown only on the primary monitor's taskbar.</p></details>
+    <details><summary>How do I uninstall it?</summary><p>Open Windows Settings, go to Apps, then Installed apps, and remove Taskbar Monitor. App limits are lifted when it closes.</p></details>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p>Taskbar Monitor is made by <a href="https://github.com/ezzdin-atef">Ezzdin Atef</a>.</p>
+  <p><a href="https://github.com/ezzdin-atef/taskbar-monitor">Source code</a> <a href="https://github.com/ezzdin-atef/taskbar-monitor/releases">All versions</a> <a href="https://github.com/ezzdin-atef/taskbar-monitor/issues">Report a problem</a></p>
+</footer>
+<script src="demo.js"></script>
+</body>
+</html>
