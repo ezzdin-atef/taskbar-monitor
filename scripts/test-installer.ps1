@@ -35,7 +35,7 @@ function Wait-Until([scriptblock]$Condition) {
     return $false
 }
 
-if ((Test-Path $folder) -or (Get-Process $Id, "$Id-Portable" -ErrorAction SilentlyContinue)) {
+if ((Test-Path $folder) -or (Get-Process $Id, "$Id-Portable*" -ErrorAction SilentlyContinue)) {
     throw "$DisplayName is already installed or running here. Nothing was changed."
 }
 

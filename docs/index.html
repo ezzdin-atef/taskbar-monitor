@@ -41,7 +41,7 @@ try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dat
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Windows 11",
       "processorRequirements": "x64",
-      "downloadUrl": "https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe",
+      "downloadUrl": "https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.0.1/TaskbarMonitor-Setup.exe",
       "releaseNotes": "https://github.com/ezzdin-atef/taskbar-monitor/releases",
       "featureList": [
         "Live CPU and RAM usage in the taskbar",
@@ -85,7 +85,7 @@ try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dat
       <h1>See CPU and RAM usage in your Windows&nbsp;11 taskbar</h1>
       <p class="lead">Taskbar Monitor keeps live CPU and memory readings next to your clock. Click them to see every core, find the app that is slowing things down, and rein it in.</p>
       <p class="actions">
-        <a class="button" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe">Download for Windows</a>
+        <a class="button" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.0.1/TaskbarMonitor-Setup.exe">Download for Windows</a>
         <a class="quiet" href="https://github.com/ezzdin-atef/taskbar-monitor">View the source</a>
       </p>
       <p class="fine">Free for 64-bit Windows 11. The installer is under 400&nbsp;KB and needs no administrator rights.</p>
@@ -149,7 +149,7 @@ try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dat
     <p><b>It skips work you would not see.</b> Compact and Mini only redraw when a number changes, and everything pauses while the PC is locked.</p>
     <p><b>It looks at apps only when asked.</b> Usage per app is read while the Apps page is open, a limit is on, or a low memory alert is due.</p>
     <p><b>It gives way to everything else.</b> The app runs in Windows efficiency mode, so your other programs come first.</p>
-    <p><b>It stays offline.</b> The app makes no network connections. Nothing about your PC leaves it.</p>
+    <p><b>It keeps to itself.</b> The app only goes online to get updates from GitHub, which you can turn off. It sends nothing about your PC.</p>
   </div>
   <p class="fine">Measured with version 1.0.0 on a Windows 11 PC with 12 logical processors, panel closed and no app limits. Your numbers will vary with your hardware and settings.</p>
 </section>
@@ -193,11 +193,11 @@ try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dat
     <h2>Install it in under a minute</h2>
     <ol class="steps">
       <li><b>Download the installer.</b> It installs for your account only, so there is no administrator prompt.</li>
-      <li><b>Run TaskbarMonitor-Setup.exe.</b> The app is not code-signed, so Windows may warn you the first time. Choose More info, then Run anyway.</li>
+      <li><b>Run the file you downloaded.</b> The app is not code-signed, so Windows may warn you the first time. Choose More info, then Run anyway.</li>
       <li><b>Look next to your clock.</b> Left-click the readings for the panel, right-click for the menu.</li>
     </ol>
     <p class="actions">
-      <a class="button" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe">Download for Windows</a>
+      <a class="button" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.0.1/TaskbarMonitor-Setup.exe">Download for Windows</a>
       <a class="quiet" href="https://github.com/ezzdin-atef/taskbar-monitor/releases/latest">Get the portable version</a>
     </p>
   </div>
@@ -210,6 +210,7 @@ try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dat
     <details><summary>Will it slow down my PC?</summary><p>In our test it averaged 0.03% of the CPU and 11 MB of memory with the most demanding settings. Choosing Compact, Mini or a longer update interval means less work still.</p></details>
     <details><summary>Can it limit how much memory an app uses?</summary><p>No, on purpose. Windows can only enforce a memory limit by moving the app's memory to disk or refusing it more, which makes apps slow or crash. The low memory alert tells you which app to close instead.</p></details>
     <details><summary>Does it work with more than one monitor?</summary><p>Yes, but the readings are shown only on the primary monitor's taskbar.</p></details>
+    <details><summary>Does it update itself?</summary><p>Yes. It looks for a new version every 6 hours, installs it and restarts, keeping your settings. You can turn off Automatic updates in its settings. Versions 1.0.0 and 1.0.1 do not have this yet, so install a newer version once by hand.</p></details>
     <details><summary>How do I uninstall it?</summary><p>Open Windows Settings, go to Apps, then Installed apps, and remove Taskbar Monitor. App limits are lifted when it closes.</p></details>
   </div>
 </section>

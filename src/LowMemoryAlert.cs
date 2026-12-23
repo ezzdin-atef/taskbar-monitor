@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.Linq;
-using System.Windows.Forms;
 
 namespace TaskbarMonitor
 {
@@ -12,7 +11,7 @@ namespace TaskbarMonitor
         private static readonly TimeSpan Sustained = TimeSpan.FromSeconds(10), Quiet = TimeSpan.FromMinutes(30);
 
         private readonly Action clicked;
-        private NotifyIcon icon;
+        private readonly Notification notification = new Notification();
         private DateTime highSince = DateTime.MaxValue, quietUntil = DateTime.MinValue;
         private bool isArmed = true;
 
@@ -47,30 +46,14 @@ namespace TaskbarMonitor
             AppUsage top = apps.Apps.OrderByDescending(a => a.MemoryBytes).FirstOrDefault();
             if (top == null) return;
 
-            // Windows only shows notifications for a tray icon, so one exists just for that long.
-            Hide();
-            icon = new NotifyIcon { Icon = SystemIcons.Warning, Text = "Taskbar Monitor", Visible = true };
-            icon.BalloonTipClosed += delegate { Hide(); };
-            icon.BalloonTipClicked += delegate
-            {
-                Hide();
-                clicked();
-            };
-            icon.ShowBalloonTip(10000, "Memory is " + Theme.FormatPercent(ram) + " full",
+            notification.Show(SystemIcons.Warning, "Memory is " + Theme.FormatPercent(ram) + " full",
                 top.Name + " is using the most: " + FlyoutPanel.FormatBytes(top.MemoryBytes)
-                + ". Closing it or some of its windows will free memory.", ToolTipIcon.None);
-        }
-
-        private void Hide()
-        {
-            if (icon == null) return;
-            icon.Dispose();
-            icon = null;
+                + ". Closing it or some of its windows will free memory.", clicked);
         }
 
         public void Dispose()
         {
-            Hide();
+            notification.Dispose();
         }
     }
 }

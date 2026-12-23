@@ -1,13 +1,20 @@
 # Builds the app with the C# compiler that ships with Windows (C# 5, no SDK needed).
-#   build.ps1          TaskbarMonitor.exe in this folder
+#   build.ps1          TaskbarMonitor.exe in the repository root
 #   build.ps1 -Setup   the app and its installer in dist\
-param([switch]$Setup)
+# test-updater.ps1 uses the other options to build a pretend old and new version.
+param(
+    [switch]$Setup,
+    [string]$Version,
+    [string]$OutDir,
+    [string]$Releases = 'https://github.com/ezzdin-atef/taskbar-monitor/releases', # where the app looks for updates
+    [int]$FirstCheckSeconds = 30 # how long after starting it first looks
+)
 $ErrorActionPreference = 'Stop'
-$root = $PSScriptRoot
+$root = Split-Path $PSScriptRoot
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$version = (Get-Content "$root\VERSION" -Raw).Trim()
+if (-not $Version) { $Version = (Get-Content "$root\VERSION" -Raw).Trim() }
 $obj = Join-Path $root 'obj'
-$out = if ($Setup) { Join-Path $root 'dist' } else { $root }
+$out = if ($OutDir) { $OutDir } elseif ($Setup) { Join-Path $root 'dist' } else { $root }
 New-Item -ItemType Directory -Force $obj, $out | Out-Null
 
 # Details shown in the file properties and in Task Manager.
@@ -30,15 +37,16 @@ $common = @(
 )
 
 Write-AssemblyInfo "$obj\AppInfo.cs" 'Taskbar Monitor'
-# Released on its own as the portable version; the installer writes it as TaskbarMonitor.exe.
-$app = Join-Path $out $(if ($Setup) { 'TaskbarMonitor-Portable.exe' } else { 'TaskbarMonitor.exe' })
+Add-Content -Encoding UTF8 "$obj\AppInfo.cs" "namespace TaskbarMonitor { internal static class BuildInfo { public const string Releases = `"$Releases`"; public const int FirstCheckSeconds = $FirstCheckSeconds; } }"
+# Released on its own as the portable version. The updater expects these release file names; the installer writes it as TaskbarMonitor.exe.
+$app = Join-Path $out $(if ($Setup) { "TaskbarMonitor-Portable-$Version.exe" } else { 'TaskbarMonitor.exe' })
 & $csc @common "/out:$app" "/win32icon:$root\assets\app.ico" "$root\src\*.cs" "$obj\AppInfo.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed. If the exe is in use, exit Taskbar Monitor first.' }
 Write-Host "Built $app ($version)"
 
 if ($Setup) {
     Write-AssemblyInfo "$obj\SetupInfo.cs" 'Taskbar Monitor Setup'
-    $installer = Join-Path $out 'TaskbarMonitor-Setup.exe'
+    $installer = Join-Path $out "TaskbarMonitor-Setup-$Version.exe"
     # The installer carries the app inside it and shares the app's look.
     & $csc @common "/out:$installer" "/win32icon:$root\assets\setup.ico" /r:Microsoft.CSharp.dll `
         "/resource:$app,app.exe" "/resource:$root\assets\logo.png,logo.png" `

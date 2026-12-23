@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Windows.Forms;
 
 namespace TaskbarMonitor
 {
@@ -27,7 +29,8 @@ namespace TaskbarMonitor
             "explorer.exe", "dwm.exe", "csrss.exe", "winlogon.exe", "LogonUI.exe", "sihost.exe", "svchost.exe",
             "ctfmon.exe", "taskhostw.exe", "fontdrvhost.exe", "conhost.exe", "RuntimeBroker.exe", "Taskmgr.exe",
             "ApplicationFrameHost.exe", "ShellExperienceHost.exe", "ShellHost.exe", "StartMenuExperienceHost.exe",
-            "SearchHost.exe", "TextInputHost.exe", "TaskbarMonitor.exe", "TaskbarMonitor-Portable.exe"
+            "SearchHost.exe", "TextInputHost.exe", "TaskbarMonitor.exe",
+            Path.GetFileName(Application.ExecutablePath) // the portable version can have any name
         };
 
         private sealed class Target

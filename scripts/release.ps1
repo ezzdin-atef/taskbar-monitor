@@ -8,11 +8,12 @@ Publishes a new version: Claude writes the change notes, then GitHub builds and 
 2. Shows the notes and waits for your approval.
 3. Updates VERSION and CHANGELOG.md, commits, tags and pushes to main.
 4. Follows the GitHub pipeline, which builds, tests and publishes the release.
+5. Points the download links in the README and website at the new installer, then pushes that.
 
 .EXAMPLE
-.\release.ps1            # 1.0.0 -> 1.0.1
-.\release.ps1 minor      # 1.0.0 -> 1.1.0
-.\release.ps1 -DryRun    # only show the version and notes; changes nothing
+.\scripts\release.ps1            # 1.0.0 -> 1.0.1
+.\scripts\release.ps1 minor      # 1.0.0 -> 1.1.0
+.\scripts\release.ps1 -DryRun    # only show the version and notes; changes nothing
 #>
 param(
     [ValidateSet('patch', 'minor', 'major')]
@@ -22,7 +23,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true # a failing git, gh or claude stops the script
 [Console]::OutputEncoding = $OutputEncoding = [Text.UTF8Encoding]::new($false)
-Set-Location $PSScriptRoot
+Set-Location (Split-Path $PSScriptRoot)
 
 # ---- Checks ----
 
@@ -49,7 +50,7 @@ if ($lastTag) {
     $range = "$lastTag..HEAD"
     if (-not (git log --format=%h $range)) { throw "Nothing has been committed since $lastTag." }
     $context = "Changes since $lastTag."
-    $diff = (git diff $range -- src setup build.ps1 README.md) -join "`n"
+    $diff = (git diff $range -- src setup scripts/build.ps1 README.md) -join "`n"
 }
 else {
     # The first release uses VERSION as it is and describes the whole app.
@@ -123,4 +124,17 @@ for ($i = 0; $i -lt 20 -and -not $run; $i++) {
 }
 if (-not $run) { throw 'The pipeline did not start. Check the Actions tab on GitHub.' }
 gh run watch $run --exit-status --interval 5
+
+# File names include the version, so the links must change with every release. This waits until
+# the files are really there, so the links never lead nowhere.
+$link = "releases/download/v$version/TaskbarMonitor-Setup-$version.exe"
+foreach ($page in 'README.md', 'docs/index.html') {
+    $text = Get-Content $page -Raw
+    $updated = $text -replace 'releases/download/v[\d.]+/TaskbarMonitor-Setup(-[\d.]+)?\.exe', $link
+    if (-not $updated.Contains($link)) { throw "No download link found in $page. The release itself is published." }
+    Set-Content $page $updated -NoNewline
+}
+git add README.md docs/index.html
+git commit --quiet -m "Point downloads to v$version"
+git push --quiet origin main
 Write-Host "Released: $(gh release view "v$version" --json url --jq .url)" -ForegroundColor Green

@@ -48,6 +48,7 @@ namespace TaskbarMonitor.Setup
             catch (Exception e)
             {
                 Console.Error.WriteLine(e.Message);
+                if (!uninstall) Installer.RelaunchClosedApp();
                 return 1;
             }
         }

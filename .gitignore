@@ -1,4 +1,4 @@
-# Built by build.ps1 and tools
+# Built by the scripts folder
 *.exe
 *.pdb
 /dist/

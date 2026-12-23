@@ -18,7 +18,7 @@ namespace TaskbarMonitor
     {
         private const float PanelWidth = 328, Margin12 = 12, HeaderHeight = 52, CardWidth = PanelWidth - 2 * Margin12;
         private const float GraphHeight = 48, CoreRow = 28, SettingRow = 48, AppRow = 44;
-        private const int CoreColumns = 4, SettingRows = 7, TopApps = 8, MaxApps = 12;
+        private const int CoreColumns = 4, SettingRows = 9, TopApps = 8, MaxApps = 12;
         private const string IconSettings = "\uE713", IconBack = "\uE72B", IconTaskManager = "\uE9D9";
         private const string IconApps = "\uE71D";
         private static readonly int[] CpuLimits = { 0, 10, 25, 50 };
@@ -33,6 +33,7 @@ namespace TaskbarMonitor
         private readonly AppSampler apps;
         private readonly AppLimiter limiter;
         private readonly Settings settings;
+        private readonly Updater updater;
         private readonly Action openTaskManager;
         private readonly Rectangle anchor;
         private readonly float scale;
@@ -47,13 +48,14 @@ namespace TaskbarMonitor
         private bool startWithWindows, sortByCpu;
         private int hoveredHit = -1, focusedHit = -1;
 
-        public FlyoutPanel(Sampler sampler, AppSampler apps, AppLimiter limiter, Settings settings,
+        public FlyoutPanel(Sampler sampler, AppSampler apps, AppLimiter limiter, Settings settings, Updater updater,
             Rectangle anchor, float scale, PanelPage page, Action openTaskManager)
         {
             this.sampler = sampler;
             this.apps = apps;
             this.limiter = limiter;
             this.settings = settings;
+            this.updater = updater;
             this.anchor = anchor;
             this.scale = scale;
             this.openTaskManager = openTaskManager;
@@ -438,6 +440,21 @@ namespace TaskbarMonitor
                 Settings.StartWithWindows = !startWithWindows;
                 startWithWindows = Settings.StartWithWindows;
             });
+
+            RowLabel(g, theme, 7, "Automatic updates");
+            Toggle(g, theme, 7, settings.AutoUpdate, true,
+                delegate { settings.Update(delegate { settings.AutoUpdate = !settings.AutoUpdate; }); });
+
+            RowLabel(g, theme, 8, "Version " + Updater.CurrentVersion);
+            switch (updater.State)
+            {
+                case UpdateState.Checking: RowStatus(g, theme, 8, "Checking..."); break;
+                case UpdateState.Installing: RowStatus(g, theme, 8, "Updating..."); break;
+                case UpdateState.UpToDate: RowStatus(g, theme, 8, "Up to date"); break;
+                case UpdateState.Available: RowButton(g, theme, 8, "Update to " + updater.NewVersion, updater.Install); break;
+                case UpdateState.Failed: RowButton(g, theme, 8, "Failed. Try again", updater.Check); break;
+                default: RowButton(g, theme, 8, "Check for updates", updater.Check); break;
+            }
         }
 
         // ---- Controls ----
@@ -480,6 +497,21 @@ namespace TaskbarMonitor
             float y = HeaderHeight + row * SettingRow;
             if (row > 0) Divider(g, theme, y);
             DrawText(g, text, Fonts.Text(14), theme.Text, new RectangleF(Margin12 + 14, y, 140, SettingRow), near);
+        }
+
+        private void RowStatus(Graphics g, Theme theme, int row, string text)
+        {
+            DrawText(g, text, Fonts.Text(12), theme.Dim,
+                new RectangleF(Margin12 + 150, HeaderHeight + row * SettingRow, CardWidth - 162, SettingRow), far);
+        }
+
+        private void RowButton(Graphics g, Theme theme, int row, string text, Action click)
+        {
+            const float width = 124, height = 28;
+            var area = new RectangleF(Margin12 + CardWidth - 12 - width,
+                HeaderHeight + row * SettingRow + (SettingRow - height) / 2, width, height);
+            Theme.FillRound(g, AddHit(area, click) ? theme.Track : theme.ControlFill, area, 5);
+            DrawText(g, text, Fonts.Text(12), theme.Text, area, center);
         }
 
         private void Choice(Graphics g, Theme theme, int row, string[] options, int selected, Action<int> choose)

@@ -6,7 +6,7 @@ using System.Drawing.Imaging;
 using System.IO;
 
 /// <summary>
-/// Draws the app and installer icons. Run through tools\make-icons.ps1.
+/// Draws the app and installer icons. Run through scripts\make-icons.ps1.
 /// Designs are drawn on a 256x256 canvas and rendered separately at every icon size.
 /// </summary>
 internal static class IconMaker

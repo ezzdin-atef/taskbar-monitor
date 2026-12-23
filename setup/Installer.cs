@@ -25,9 +25,12 @@ namespace TaskbarMonitor.Setup
         private static readonly string Folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "TaskbarMonitor");
         private static readonly string AppPath = Path.Combine(Folder, "TaskbarMonitor.exe");
+        private static readonly string NewAppPath = AppPath + ".new";
         private static readonly string UninstallerPath = Path.Combine(Folder, "Uninstall.exe");
         private static readonly string ShortcutPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.Programs), AppName + ".lnk");
+
+        private static bool closedApp;
 
         public static string Version
         {
@@ -65,9 +68,12 @@ namespace TaskbarMonitor.Setup
             CloseRunningApp();
 
             Directory.CreateDirectory(Folder);
+            // Written next to the old exe first, so running out of disk space cannot leave a broken app.
             using (Stream app = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.exe"))
-            using (FileStream file = File.Create(AppPath))
+            using (FileStream file = File.Create(NewAppPath))
                 app.CopyTo(file);
+            if (File.Exists(AppPath)) File.Replace(NewAppPath, AppPath, null);
+            else File.Move(NewAppPath, AppPath);
             if (!IsUninstaller) File.Copy(Application.ExecutablePath, UninstallerPath, true);
 
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey))
@@ -106,6 +112,7 @@ namespace TaskbarMonitor.Setup
             }
             File.Delete(ShortcutPath);
             File.Delete(AppPath);
+            File.Delete(NewAppPath);
             if (removeSettings) Registry.CurrentUser.DeleteSubKeyTree(SettingsKey, false);
             Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
         }
@@ -131,6 +138,12 @@ namespace TaskbarMonitor.Setup
             })) { }
         }
 
+        /// <summary>After a failed update, brings back the app that was closed for it.</summary>
+        public static void RelaunchClosedApp()
+        {
+            if (closedApp && File.Exists(AppPath)) LaunchApp();
+        }
+
         public static void LaunchApp()
         {
             using (Process.Start(new ProcessStartInfo(AppPath) { UseShellExecute = false, WorkingDirectory = Folder })) { }
@@ -146,7 +159,8 @@ namespace TaskbarMonitor.Setup
             if (ExitSignal.Send())
             {
                 for (int i = 0; i < 50 && IsAppRunning(); i++) Thread.Sleep(100);
-                if (!IsAppRunning()) return;
+                closedApp = !IsAppRunning();
+                if (closedApp) return;
             }
             throw new SetupException("Taskbar Monitor is still running. Right-click it in the taskbar, choose Exit, then try again.");
         }

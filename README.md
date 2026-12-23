@@ -11,7 +11,7 @@
 [![Downloads](https://img.shields.io/github/downloads/ezzdin-atef/taskbar-monitor/total?color=0d6b4f)](https://github.com/ezzdin-atef/taskbar-monitor/releases)
 ![Windows 11, 64-bit](https://img.shields.io/badge/Windows%2011-64--bit-0067c0)
 
-[**⬇️ Download for Windows**](https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe) &nbsp;|&nbsp; [🌐 Website and live demo](https://ezzdin-atef.github.io/taskbar-monitor/) &nbsp;|&nbsp; [📝 Changelog](CHANGELOG.md)
+[**⬇️ Download for Windows**](https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.0.1/TaskbarMonitor-Setup.exe) &nbsp;|&nbsp; [🌐 Website and live demo](https://ezzdin-atef.github.io/taskbar-monitor/) &nbsp;|&nbsp; [📝 Changelog](CHANGELOG.md)
 
 <img src="docs/img/social.png" width="800" alt="Taskbar Monitor showing CPU and memory in the Windows 11 taskbar, with its panel open above">
 
@@ -25,7 +25,8 @@
 - 🎚️ **App limits.** Put an app in efficiency mode, or hold it to a share of the CPU.
 - 🔔 **Low memory alert.** Names the app using the most when memory stays above 90% for 10 seconds.
 - 🎨 **Fits Windows 11.** Follows the light or dark theme and your accent color.
-- 🔒 **Offline.** The app makes no network connections.
+- 🔄 **Updates itself.** New versions are installed automatically. You can turn this off.
+- 🔒 **Private.** It only goes online to get updates from GitHub, and sends nothing about your PC.
 
 | Performance | Apps | App limits | Settings |
 | :---: | :---: | :---: | :---: |
@@ -52,7 +53,7 @@ panel closed, no app limits. Your numbers will vary.
 
 ## 📦 Install
 
-1. Download [`TaskbarMonitor-Setup.exe`](https://github.com/ezzdin-atef/taskbar-monitor/releases/latest/download/TaskbarMonitor-Setup.exe)
+1. Download [the installer](https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.0.1/TaskbarMonitor-Setup.exe)
    and run it. It installs for you only, without administrator rights.
 2. The files are not code-signed, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
    Each release lists SHA-256 checksums if you want to verify the download.
@@ -95,8 +96,21 @@ Open the panel and click the gear.
 | Position | Left side of the taskbar, or right, next to the system tray |
 | Low memory alert | On or off |
 | Start with Windows | On or off |
+| Automatic updates | On or off |
+| Version | Check for a new version now |
 
 Graphs show the last 60 updates: one minute at 1 s, five minutes at 5 s.
+
+### Updates
+
+Taskbar Monitor looks for a new release every 6 hours. It downloads it from GitHub, compares it with the
+release's SHA-256 checksum, installs it and restarts, which takes a few seconds. It waits while its panel or menu is open.
+Your settings and app limits are kept, and a notification tells you when it is done. The portable exe replaces itself
+in the same folder and keeps its file name, so shortcuts still work. Settings shows the version you have.
+
+With **Automatic updates** off, it never goes online unless you click **Check for updates**.
+
+Versions 1.0.0 and 1.0.1 cannot update themselves. Install a newer version once by hand.
 
 ## ⚠️ Known limits
 
@@ -107,25 +121,35 @@ Graphs show the last 60 updates: one minute at 1 s, five minutes at 5 s.
 
 ## 🛠️ Development
 
+| Folder | Contents |
+| --- | --- |
+| [src](src) | The app |
+| [setup](setup) | The installer |
+| [scripts](scripts) | Build, release, icon and test scripts |
+| [assets](assets) | Icons, logo and promotional images |
+| [docs](docs) | The website |
+
 ### Build
 
-    .\build.ps1            # TaskbarMonitor.exe in this folder
-    .\build.ps1 -Setup     # the app and its installer in dist\
+    .\scripts\build.ps1            # TaskbarMonitor.exe in this folder
+    .\scripts\build.ps1 -Setup     # the app and its installer in dist\
 
 Uses the C# compiler included with Windows, so there is nothing to install. That compiler
 only supports C# 5 (no `$"..."` strings, `?.`, and so on).
 
 To change the icon, pick a design from [icon-options.png](assets/icon-options.png) and rebuild:
 
-    .\tools\make-icons.ps1 -Design chip
+    .\scripts\make-icons.ps1 -Design chip
 
 ### Release
 
-    .\release.ps1 -DryRun  # preview the version and notes
-    .\release.ps1          # 1.0.0 to 1.0.1; add minor or major for a bigger step
+    .\scripts\release.ps1 -DryRun  # preview the version and notes
+    .\scripts\release.ps1          # 1.0.0 to 1.0.1; add minor or major for a bigger step
 
 Needs PowerShell 7, `gh` and `claude`. Claude writes the notes from the commits, you approve them, and the
-GitHub pipeline builds, tests and publishes the release.
+GitHub pipeline builds, tests and publishes the release. Running copies find it within about 6 hours.
+The download links here and on the website are then pointed at the new version.
+The updater relies on the `v1.2.3` tag and on file names like `TaskbarMonitor-Setup-1.2.3.exe`, so keep those as they are.
 
 ### Website
 

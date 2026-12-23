@@ -9,17 +9,32 @@ namespace TaskbarMonitor
 {
     internal static class Program
     {
+        /// <summary>Passed by a portable copy that has just replaced itself and is about to exit.</summary>
+        public const string UpdatedOption = "/updated";
+
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
             bool isFirst;
-            using (new Mutex(true, @"Local\TaskbarMonitor.SingleInstance", out isFirst))
+            using (var instance = new Mutex(true, @"Local\TaskbarMonitor.SingleInstance", out isFirst))
             {
-                if (!isFirst) return;
+                if (!isFirst && !(Array.IndexOf(args, UpdatedOption) >= 0 && WaitFor(instance))) return;
                 Native.EnableEfficiencyMode();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.Run(new MonitorContext());
+            }
+        }
+
+        private static bool WaitFor(Mutex instance)
+        {
+            try
+            {
+                return instance.WaitOne(15000);
+            }
+            catch (AbandonedMutexException)
+            {
+                return true; // the old copy ended, and the mutex is now ours
             }
         }
     }
@@ -32,6 +47,7 @@ namespace TaskbarMonitor
         private readonly AppLimiter limiter;
         private readonly LowMemoryAlert alert;
         private readonly ExitSignal exitSignal;
+        private readonly Updater updater;
         private readonly Native.WinEventProc onForeground; // a field, so it is not garbage collected
         private readonly IntPtr foregroundHook;
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -52,6 +68,8 @@ namespace TaskbarMonitor
             menu.Items.Add(new ToolStripSeparator());
             menu.Add("Exit", ExitThread);
             exitSignal = new ExitSignal(ExitThread);
+            updater = new Updater(settings, () => panel != null || menu.Visible, ExitThread);
+            updater.Changed += delegate { if (panel != null) panel.Invalidate(); };
 
             settings.Changed += ApplySettings;
             // The menu above gave this thread a WinForms context, so these arrive on the UI thread.
@@ -125,11 +143,13 @@ namespace TaskbarMonitor
             if (e.Reason == SessionSwitchReason.SessionLock)
             {
                 timer.Stop();
+                updater.Pause();
             }
             else if (e.Reason == SessionSwitchReason.SessionUnlock)
             {
                 sampler.Restart();
                 timer.Start();
+                updater.Resume();
             }
         }
 
@@ -146,7 +166,7 @@ namespace TaskbarMonitor
             if (panel != null) panel.Close();
             if (widget == null) return;
 
-            panel = new FlyoutPanel(sampler, apps, limiter, settings, widget.ScreenBounds, widget.DpiScale,
+            panel = new FlyoutPanel(sampler, apps, limiter, settings, updater, widget.ScreenBounds, widget.DpiScale,
                 page, OpenTaskManager);
             panel.FormClosed += delegate
             {
@@ -181,6 +201,7 @@ namespace TaskbarMonitor
         {
             timer.Stop();
             exitSignal.Dispose();
+            updater.Dispose();
             SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             Native.UnhookWinEvent(foregroundHook);

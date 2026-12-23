@@ -10,7 +10,7 @@ namespace TaskbarMonitor
     /// <summary>User options, stored under HKCU\Software\TaskbarMonitor.</summary>
     internal sealed class Settings
     {
-        private const string SettingsKey = @"Software\TaskbarMonitor";
+        internal const string SettingsKey = @"Software\TaskbarMonitor";
         private const string AppsKey = SettingsKey + @"\Apps";
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string RunName = "TaskbarMonitor";
@@ -21,6 +21,7 @@ namespace TaskbarMonitor
         public int IntervalSeconds = 1;
         public bool AlignLeft;
         public bool LowMemoryAlert = true;
+        public bool AutoUpdate = true;
 
         /// <summary>Limits by exe name. Apps without limits are not listed.</summary>
         public readonly Dictionary<string, AppRule> Rules = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
@@ -43,6 +44,7 @@ namespace TaskbarMonitor
                 if (interval is int) s.IntervalSeconds = Math.Max(1, Math.Min(60, (int)interval));
                 s.AlignLeft = "Left".Equals(key.GetValue("Position"));
                 s.LowMemoryAlert = !0.Equals(key.GetValue("LowMemoryAlert"));
+                s.AutoUpdate = !0.Equals(key.GetValue("AutoUpdate"));
             }
             s.LoadRules();
             return s;
@@ -94,6 +96,7 @@ namespace TaskbarMonitor
                 key.SetValue("IntervalSeconds", IntervalSeconds);
                 key.SetValue("Position", AlignLeft ? "Left" : "Right");
                 key.SetValue("LowMemoryAlert", LowMemoryAlert ? 1 : 0);
+                key.SetValue("AutoUpdate", AutoUpdate ? 1 : 0);
             }
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(AppsKey))
             {
