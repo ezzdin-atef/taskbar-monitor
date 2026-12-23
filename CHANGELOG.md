@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.1] - 2026-12-23
+
+### New
+- Taskbar Monitor now has a [website](https://ezzdin-atef.github.io/taskbar-monitor/) with a live demo.
+
+### Improved
+- The portable version is now named `TaskbarMonitor-Portable.exe`, so it is easier to tell apart from the installer.
+
+### Fixed
+- The installer now closes a running portable copy before it installs, whatever its file is called.
+
 ## [1.0.0] - 2026-12-23
 
 ### New
