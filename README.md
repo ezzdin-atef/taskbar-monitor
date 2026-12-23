@@ -103,8 +103,8 @@ Graphs show the last 60 updates: one minute at 1 s, five minutes at 5 s.
 
 ### Updates
 
-Taskbar Monitor looks for a new release every 6 hours. It downloads it from GitHub, compares it with the
-release's SHA-256 checksum, installs it and restarts, which takes a few seconds. It waits while its panel or menu is open.
+Taskbar Monitor looks for a new release every 6 hours. It downloads it from GitHub, checks its signature
+and SHA-256 checksum, installs it and restarts, which takes a few seconds. It waits while its panel or menu is open.
 Your settings and app limits are kept, and a notification tells you when it is done. The portable exe replaces itself
 in the same folder and keeps its file name, so shortcuts still work. Settings shows the version you have.
 
@@ -150,6 +150,17 @@ Needs PowerShell 7, `gh` and `claude`. Claude writes the notes from the commits,
 GitHub pipeline builds, tests and publishes the release. Running copies find it within about 6 hours.
 The download links here and on the website are then pointed at the new version.
 The updater relies on the `v1.2.3` tag and on file names like `TaskbarMonitor-Setup-1.2.3.exe`, so keep those as they are.
+
+### Update signing
+
+Running copies only install releases signed with the update key. The public half is
+[update-key.xml](assets/update-key.xml), built into the app. The private half is made once with
+`.\scripts\new-update-key.ps1`, which saves it in your user folder, outside the repository. Give it to the pipeline with:
+
+    Get-Content -Raw "$HOME\.taskbar-monitor\update-key.pem" | gh secret set UPDATE_SIGNING_KEY
+
+Keep a backup of the private key. GitHub does not show secrets again, and without it running copies can no longer
+update themselves. This is separate from Windows code signing, so it does not affect the SmartScreen warning.
 
 ### Website
 

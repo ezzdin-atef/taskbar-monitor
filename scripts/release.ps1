@@ -35,6 +35,9 @@ if (-not $DryRun) {
     if ((git branch --show-current) -ne 'main') { throw 'Switch to the main branch first.' }
     if (git status --porcelain) { throw 'You have uncommitted changes. Commit them first.' }
     if ([int](git rev-list --count 'HEAD..origin/main') -gt 0) { throw 'GitHub has newer commits. Run git pull first.' }
+    if ((gh secret list --json name --jq '.[].name') -notcontains 'UPDATE_SIGNING_KEY') {
+        throw 'GitHub does not have the update signing key yet. See Update signing in the README.'
+    }
 }
 
 # ---- Version ----

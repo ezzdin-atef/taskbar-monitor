@@ -7,10 +7,13 @@ param(
     [string]$Version,
     [string]$OutDir,
     [string]$Releases = 'https://github.com/ezzdin-atef/taskbar-monitor/releases', # where the app looks for updates
-    [int]$FirstCheckSeconds = 30 # how long after starting it first looks
+    [int]$FirstCheckSeconds = 30, # how long after starting it first looks
+    [string]$UpdateKey # file with the public key that updates must be signed with
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+if (-not $UpdateKey) { $UpdateKey = "$root\assets\update-key.xml" }
+$key = (Get-Content $UpdateKey -Raw).Trim()
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not $Version) { $Version = (Get-Content "$root\VERSION" -Raw).Trim() }
 $obj = Join-Path $root 'obj'
@@ -37,7 +40,7 @@ $common = @(
 )
 
 Write-AssemblyInfo "$obj\AppInfo.cs" 'Taskbar Monitor'
-Add-Content -Encoding UTF8 "$obj\AppInfo.cs" "namespace TaskbarMonitor { internal static class BuildInfo { public const string Releases = `"$Releases`"; public const int FirstCheckSeconds = $FirstCheckSeconds; } }"
+Add-Content -Encoding UTF8 "$obj\AppInfo.cs" "namespace TaskbarMonitor { internal static class BuildInfo { public const string Releases = `"$Releases`"; public const int FirstCheckSeconds = $FirstCheckSeconds; public const string UpdateKey = `"$key`"; } }"
 # Released on its own as the portable version. The updater expects these release file names; the installer writes it as TaskbarMonitor.exe.
 $app = Join-Path $out $(if ($Setup) { "TaskbarMonitor-Portable-$Version.exe" } else { 'TaskbarMonitor.exe' })
 & $csc @common "/out:$app" "/win32icon:$root\assets\app.ico" "$root\src\*.cs" "$obj\AppInfo.cs"

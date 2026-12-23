@@ -45,6 +45,14 @@ function Reset-UpdateState {
     Remove-ItemProperty $settings LastUpdateCheck, UpdateAttempt -ErrorAction SilentlyContinue
 }
 
+# Publishes the checksums the way the release pipeline does.
+function Publish-Sums([string]$Text, [string]$Key = 'good') {
+    Set-Content $sums $Text
+    $env:UPDATE_SIGNING_KEY = Get-Content "$work\$Key.pem" -Raw
+    try { & "$PSScriptRoot\sign-update.ps1" $sums -PublicKey "$work\$Key.xml" }
+    finally { $env:UPDATE_SIGNING_KEY = $null }
+}
+
 if ((Test-Path $folder) -or (Get-App)) { throw 'Taskbar Monitor is already installed or running here. Nothing was changed.' }
 
 # Keep whatever settings an earlier copy left behind.
@@ -57,8 +65,13 @@ $server = $null
 
 try {
     Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
-    & "$PSScriptRoot\build.ps1" -Setup -Version $old -OutDir "$work\old" -Releases $releases -FirstCheckSeconds 3
-    & "$PSScriptRoot\build.ps1" -Setup -Version $new -OutDir "$work\new" -Releases $releases -FirstCheckSeconds 3
+    # Throwaway keys, so this never needs the real one.
+    foreach ($name in 'good', 'wrong') {
+        & "$PSScriptRoot\new-update-key.ps1" -PrivateKey "$work\$name.pem" -PublicKey "$work\$name.xml"
+    }
+    $build = @{ Setup = $true; Releases = $releases; FirstCheckSeconds = 3; UpdateKey = "$work\good.xml" }
+    & "$PSScriptRoot\build.ps1" @build -Version $old -OutDir "$work\old"
+    & "$PSScriptRoot\build.ps1" @build -Version $new -OutDir "$work\new"
     $sums = Join-Path $work 'new\SHA256SUMS.txt'
     $goodSums = (Get-ChildItem "$work\new\*.exe" | ForEach-Object {
         "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)" }) -join "`n"
@@ -92,7 +105,7 @@ try {
 
     Write-Host '--- A download that does not match its checksum is refused'
     Reset-UpdateState
-    Set-Content $sums ($goodSums -replace '(?m)^\w{8}', '00000000')
+    Publish-Sums ($goodSums -replace '(?m)^\w{8}', '00000000')
     $setup = Start-Process "$work\old\$id-Setup-$old.exe" '/silent' -PassThru
     $null = $setup.Handle
     Assert ($setup.WaitForExit(30000) -and $setup.ExitCode -eq 0) "version $old was installed"
@@ -100,6 +113,17 @@ try {
     Assert (Wait-Until { (Receive-Job $server -Keep) -contains "GET /files/$id-Setup-$new.exe" }) 'app found and downloaded the update by itself'
     Start-Sleep 5
     Assert (Test-Running $app $old) 'app did not install it and is still running'
+    Close-App
+
+    Write-Host '--- An update signed with another key is refused'
+    Reset-UpdateState
+    Publish-Sums $goodSums 'wrong'
+    $before = @(Receive-Job $server -Keep).Count
+    Start-Process $app
+    Assert (Wait-Until { @(Receive-Job $server -Keep | Select-Object -Skip $before) -contains 'GET /files/SHA256SUMS.txt.sig' }) 'app fetched the signature'
+    Start-Sleep 5
+    Assert (@(Receive-Job $server -Keep | Select-Object -Skip $before) -notcontains "GET /files/$id-Setup-$new.exe") 'app did not download the update'
+    Assert (Test-Running $app $old) 'app is still the old version'
     Close-App
 
     Write-Host '--- With automatic updates off, the app stays offline'
@@ -116,7 +140,7 @@ try {
 
     Write-Host '--- Installed copy'
     Reset-UpdateState
-    Set-Content $sums $goodSums
+    Publish-Sums $goodSums
     Start-Process $app
     Assert (Wait-Until { Test-Running $app $new }) "app updated itself to $new and is running"
     $entry = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$id"

@@ -290,11 +290,22 @@ namespace TaskbarMonitor
             }
         }
 
-        /// <summary>Downloads a release file and checks it against the release's SHA256SUMS.txt.</summary>
+        /// <summary>
+        /// Downloads a release file and checks it against the release's SHA256SUMS.txt, which must be signed
+        /// with the private half of the update key. The checksum alone would not stop someone who can change
+        /// the release. File names include the version, so an old signed release cannot pass for a new one.
+        /// </summary>
         private static byte[] FetchVerified(Version version, string name)
         {
             string folder = BuildInfo.Releases + "/download/v" + version + "/";
-            string expected = FindHash(Encoding.ASCII.GetString(Fetch(folder + "SHA256SUMS.txt")), name);
+            byte[] sums = Fetch(folder + "SHA256SUMS.txt");
+            using (var rsa = new RSACryptoServiceProvider())
+            {
+                rsa.FromXmlString(BuildInfo.UpdateKey);
+                if (!rsa.VerifyData(sums, "SHA256", Fetch(folder + "SHA256SUMS.txt.sig")))
+                    throw new InvalidDataException("The release is not signed with the update key.");
+            }
+            string expected = FindHash(Encoding.ASCII.GetString(sums), name);
             byte[] file = Fetch(folder + name);
             using (SHA256 sha = SHA256.Create())
             {
