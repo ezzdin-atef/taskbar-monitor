@@ -1,0 +1,62 @@
+name: Build
+
+# Every push to main and every pull request is built and tested.
+# A version tag (made by release.ps1) also publishes a GitHub release.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag $env:GITHUB_REF_NAME does not match VERSION $version." }
+
+      - name: Build app and installer
+        run: ./build.ps1 -Setup
+
+      - name: Test install, update and uninstall
+        run: ./tools/test-installer.ps1 -Setup dist/TaskbarMonitor-Setup.exe
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TaskbarMonitor
+          path: dist/*.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: TaskbarMonitor
+          path: dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v heading="## [$version]" '/^## /{found = index($0, heading) == 1; next} found' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no notes for $version"; exit 1; }
+          (cd dist && sha256sum *.exe > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Taskbar Monitor $version" --notes-file notes.md

@@ -70,7 +70,119 @@ namespace TaskbarMonitor
         }
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct PROCESS_POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
+        public struct PROCESS_POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct JOB_CPU_RATE { public uint ControlFlags, CpuRate; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct JOB_BASIC_LIMITS
+        {
+            public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
+            public uint LimitFlags;
+            public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+            public uint ActiveProcessLimit;
+            public UIntPtr Affinity;
+            public uint PriorityClass, SchedulingClass;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct JOB_EXTENDED_LIMITS
+        {
+            public JOB_BASIC_LIMITS Basic;
+            public ulong ReadOperations, WriteOperations, OtherOperations, ReadBytes, WriteBytes, OtherBytes;
+            public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
+        }
+
+        public const uint NORMAL_PRIORITY = 0x20, BELOW_NORMAL_PRIORITY = 0x4000;
+        public const uint ABOVE_NORMAL_PRIORITY = 0x8000, HIGH_PRIORITY = 0x80;
+
+        /// <summary>Set information, query, and the two rights that joining a job requires.</summary>
+        public const uint LimitAccess = 0x0200 | 0x1000 | 0x0100 | 0x0001;
+
+        public const uint EVENT_SYSTEM_FOREGROUND = 3;
+
+        public delegate void WinEventProc(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild,
+            uint thread, uint time);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr module, WinEventProc callback,
+            uint process, uint thread, uint flags);
+
+        [DllImport("user32.dll")]
+        public static extern bool UnhookWinEvent(IntPtr hook);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int processId);
+
+        [DllImport("kernel32.dll")]
+        public static extern IntPtr OpenProcess(uint access, bool inherit, int id);
+
+        [DllImport("kernel32.dll")]
+        public static extern bool CloseHandle(IntPtr handle);
+
+        [DllImport("kernel32.dll")]
+        public static extern uint GetPriorityClass(IntPtr process);
+
+        [DllImport("kernel32.dll")]
+        public static extern bool SetPriorityClass(IntPtr process, uint priority);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool GetProcessInformation(IntPtr process, int infoClass,
+            ref PROCESS_POWER_THROTTLING_STATE info, int size);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateJobObject(IntPtr security, string name);
+
+        [DllImport("kernel32.dll")]
+        public static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref JOB_CPU_RATE info, int size);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref JOB_EXTENDED_LIMITS info, int size);
+
+        /// <summary>The default state (Windows decides) if it cannot be read.</summary>
+        public static PROCESS_POWER_THROTTLING_STATE GetPowerThrottling(IntPtr process)
+        {
+            var state = new PROCESS_POWER_THROTTLING_STATE { Version = 1 };
+            if (!GetProcessInformation(process, 4 /* ProcessPowerThrottling */, ref state, Marshal.SizeOf(state)))
+                state = new PROCESS_POWER_THROTTLING_STATE { Version = 1 };
+            return state;
+        }
+
+        public static bool SetPowerThrottling(IntPtr process, PROCESS_POWER_THROTTLING_STATE state)
+        {
+            return SetProcessInformation(process, 4 /* ProcessPowerThrottling */, ref state, Marshal.SizeOf(state));
+        }
+
+        /// <summary>A job that child processes do not join, so an app opened from a limited app is not limited.</summary>
+        public static IntPtr CreateLimitJob()
+        {
+            IntPtr job = CreateJobObject(IntPtr.Zero, null);
+            if (job == IntPtr.Zero) return job;
+            var limits = new JOB_EXTENDED_LIMITS();
+            limits.Basic.LimitFlags = 0x1000; // SILENT_BREAKAWAY_OK
+            if (SetInformationJobObject(job, 9 /* ExtendedLimitInformation */, ref limits, Marshal.SizeOf(limits))) return job;
+            CloseHandle(job);
+            return IntPtr.Zero;
+        }
+
+        /// <summary>Caps the job at a percentage of the whole CPU; 0 removes the cap.</summary>
+        public static bool SetJobCpuRate(IntPtr job, float percent)
+        {
+            var rate = new JOB_CPU_RATE();
+            if (percent > 0)
+            {
+                rate.ControlFlags = 1 | 4; // ENABLE | HARD_CAP
+                rate.CpuRate = (uint)Math.Max(1, Math.Min(10000, percent * 100));
+            }
+            return SetInformationJobObject(job, 15 /* CpuRateControlInformation */, ref rate, Marshal.SizeOf(rate));
+        }
 
         [DllImport("kernel32.dll")]
         private static extern IntPtr GetCurrentProcess();
@@ -83,7 +195,7 @@ namespace TaskbarMonitor
         public static void EnableEfficiencyMode()
         {
             var state = new PROCESS_POWER_THROTTLING_STATE { Version = 1, ControlMask = 1, StateMask = 1 };
-            SetProcessInformation(GetCurrentProcess(), 4 /* ProcessPowerThrottling */, ref state, Marshal.SizeOf(state));
+            SetPowerThrottling(GetCurrentProcess(), state);
         }
 
         /// <summary>Windows 11 rounded corners; older versions ignore the request.</summary>
@@ -148,6 +260,10 @@ namespace TaskbarMonitor
 
         [DllImport("ntdll.dll")]
         public static extern int NtQuerySystemInformation(int infoClass, [Out] PROCESSOR_TIMES[] info,
+            int length, out int returnedLength);
+
+        [DllImport("ntdll.dll")]
+        public static extern int NtQuerySystemInformation(int infoClass, IntPtr info,
             int length, out int returnedLength);
     }
 }

@@ -1,3 +1,5 @@
-# Built by build.ps1
+# Built by build.ps1 and tools
 *.exe
 *.pdb
+/dist/
+/obj/

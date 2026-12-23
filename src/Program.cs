@@ -28,6 +28,12 @@ namespace TaskbarMonitor
     {
         private readonly Settings settings = Settings.Load();
         private readonly Sampler sampler = new Sampler();
+        private readonly AppSampler apps = new AppSampler();
+        private readonly AppLimiter limiter;
+        private readonly LowMemoryAlert alert;
+        private readonly ExitSignal exitSignal;
+        private readonly Native.WinEventProc onForeground; // a field, so it is not garbage collected
+        private readonly IntPtr foregroundHook;
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         private readonly FluentMenu menu = new FluentMenu();
         private TaskbarWidget widget;
@@ -36,15 +42,26 @@ namespace TaskbarMonitor
 
         public MonitorContext()
         {
-            menu.Add("Settings", delegate { OpenPanel(true); });
+            limiter = new AppLimiter(apps, settings);
+            alert = new LowMemoryAlert(delegate { OpenPanel(PanelPage.Apps); });
+            AppDomain.CurrentDomain.UnhandledException += delegate { limiter.Dispose(); };
+
+            menu.Add("Apps", delegate { OpenPanel(PanelPage.Apps); });
+            menu.Add("Settings", delegate { OpenPanel(PanelPage.Settings); });
             menu.Add("Task Manager", OpenTaskManager);
             menu.Items.Add(new ToolStripSeparator());
             menu.Add("Exit", ExitThread);
+            exitSignal = new ExitSignal(ExitThread);
 
             settings.Changed += ApplySettings;
             // The menu above gave this thread a WinForms context, so these arrive on the UI thread.
             SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
             SystemEvents.SessionSwitch += OnSessionSwitch;
+
+            // Lifts efficiency mode the moment the user switches to a limited app.
+            onForeground = delegate { limiter.Apply(); };
+            foregroundHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND,
+                IntPtr.Zero, onForeground, 0, 0, 0);
 
             timer.Tick += delegate { Tick(); };
             ApplySettings();
@@ -54,6 +71,7 @@ namespace TaskbarMonitor
         private void ApplySettings()
         {
             timer.Interval = settings.IntervalSeconds * 1000;
+            limiter.Apply();
             UpdateWidget(true);
         }
 
@@ -61,7 +79,13 @@ namespace TaskbarMonitor
         {
             sampler.Sample();
             UpdateWidget(false);
-            if (panel != null && panel.ShowsLiveData) panel.Invalidate();
+
+            bool alertIsDue = settings.LowMemoryAlert && alert.IsDue(sampler.Ram);
+            bool panelNeedsApps = panel != null && panel.ShowsApps;
+            if (settings.Rules.Count > 0 || panelNeedsApps || alertIsDue) apps.Sample();
+            limiter.Apply();
+            if (alertIsDue) alert.Show(sampler.Ram, apps);
+            if (panel != null) panel.RefreshLiveData();
         }
 
         private void UpdateWidget(bool force)
@@ -114,15 +138,16 @@ namespace TaskbarMonitor
             // Clicking the widget while the panel is open deactivates (closes) it first;
             // do not let that same click open it again.
             if (panel != null || unchecked(Environment.TickCount - panelClosedAt) < 300) return;
-            OpenPanel(false);
+            OpenPanel(PanelPage.Performance);
         }
 
-        private void OpenPanel(bool showSettings)
+        private void OpenPanel(PanelPage page)
         {
             if (panel != null) panel.Close();
             if (widget == null) return;
 
-            panel = new FlyoutPanel(sampler, settings, widget.ScreenBounds, widget.DpiScale, showSettings, OpenTaskManager);
+            panel = new FlyoutPanel(sampler, apps, limiter, settings, widget.ScreenBounds, widget.DpiScale,
+                page, OpenTaskManager);
             panel.FormClosed += delegate
             {
                 panel = null;
@@ -155,8 +180,12 @@ namespace TaskbarMonitor
         protected override void ExitThreadCore()
         {
             timer.Stop();
+            exitSignal.Dispose();
             SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
             SystemEvents.SessionSwitch -= OnSessionSwitch;
+            Native.UnhookWinEvent(foregroundHook);
+            limiter.Dispose();
+            alert.Dispose();
             if (panel != null) panel.Close();
             if (widget != null) widget.Dispose();
             menu.Dispose();
