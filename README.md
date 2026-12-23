@@ -11,7 +11,7 @@
 [![Downloads](https://img.shields.io/github/downloads/ezzdin-atef/taskbar-monitor/total?color=0d6b4f)](https://github.com/ezzdin-atef/taskbar-monitor/releases)
 ![Windows 11, 64-bit](https://img.shields.io/badge/Windows%2011-64--bit-0067c0)
 
-[**⬇️ Download for Windows**](https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.0.1/TaskbarMonitor-Setup.exe) &nbsp;|&nbsp; [🌐 Website and live demo](https://ezzdin-atef.github.io/taskbar-monitor/) &nbsp;|&nbsp; [📝 Changelog](CHANGELOG.md)
+[**⬇️ Download for Windows**](https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.1.0/TaskbarMonitor-Setup-1.1.0.exe) &nbsp;|&nbsp; [🌐 Website and live demo](https://ezzdin-atef.github.io/taskbar-monitor/) &nbsp;|&nbsp; [📝 Changelog](CHANGELOG.md)
 
 <img src="docs/img/social.png" width="800" alt="Taskbar Monitor showing CPU and memory in the Windows 11 taskbar, with its panel open above">
 
@@ -53,7 +53,7 @@ panel closed, no app limits. Your numbers will vary.
 
 ## 📦 Install
 
-1. Download [the installer](https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.0.1/TaskbarMonitor-Setup.exe)
+1. Download [the installer](https://github.com/ezzdin-atef/taskbar-monitor/releases/download/v1.1.0/TaskbarMonitor-Setup-1.1.0.exe)
    and run it. It installs for you only, without administrator rights.
 2. The files are not code-signed, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
    Each release lists SHA-256 checksums if you want to verify the download.
