@@ -2,11 +2,13 @@
 # it stops at once if the app is already installed or running, so it cannot disturb a real copy.
 param(
     [Parameter(Mandatory)][string]$Setup,
+    [Parameter(Mandatory)][string]$Portable,
     [string]$Id = 'TaskbarMonitor',
     [string]$DisplayName = 'Taskbar Monitor'
 )
 $ErrorActionPreference = 'Stop'
 $Setup = (Resolve-Path $Setup).Path
+$Portable = (Resolve-Path $Portable).Path
 $folder = Join-Path $env:LOCALAPPDATA "Programs\$Id"
 $app = Join-Path $folder "$Id.exe"
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Id"
@@ -33,12 +35,16 @@ function Wait-Until([scriptblock]$Condition) {
     return $false
 }
 
-if ((Test-Path $folder) -or (Get-Process $Id -ErrorAction SilentlyContinue)) {
+if ((Test-Path $folder) -or (Get-Process $Id, "$Id-Portable" -ErrorAction SilentlyContinue)) {
     throw "$DisplayName is already installed or running here. Nothing was changed."
 }
 
-Write-Host '--- Install'
+Write-Host '--- Install while the portable version is running'
+$portableApp = Start-Process $Portable -PassThru
+Start-Sleep 2
+Assert (-not $portableApp.HasExited) 'portable version is running'
 Assert ((Invoke-Setup $Setup '/silent') -eq 0) 'installer succeeded'
+Assert $portableApp.HasExited 'portable version was closed'
 Assert (Test-Path $app) 'app was copied'
 Assert (Test-Path $shortcut) 'Start menu shortcut was created'
 $entry = Get-ItemProperty $uninstallKey

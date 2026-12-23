@@ -16,6 +16,7 @@ namespace TaskbarMonitor.Setup
     {
         public const string AppName = "Taskbar Monitor";
         private const string ProcessName = "TaskbarMonitor";
+        private const string InstanceMutex = @"Local\TaskbarMonitor.SingleInstance"; // held by the running app
         private const string SettingsKey = @"Software\TaskbarMonitor";
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string RunName = "TaskbarMonitor"; // the same entry the app's own setting uses
@@ -152,6 +153,14 @@ namespace TaskbarMonitor.Setup
 
         private static bool IsAppRunning()
         {
+            // Finds the portable version too, whatever its file is called.
+            Mutex instance;
+            if (Mutex.TryOpenExisting(InstanceMutex, out instance))
+            {
+                instance.Dispose();
+                return true;
+            }
+            // The installed exe stays locked until its process has fully ended.
             int session = Process.GetCurrentProcess().SessionId;
             bool running = false;
             foreach (Process p in Process.GetProcessesByName(ProcessName))

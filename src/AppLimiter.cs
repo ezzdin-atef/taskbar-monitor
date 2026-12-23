@@ -27,7 +27,7 @@ namespace TaskbarMonitor
             "explorer.exe", "dwm.exe", "csrss.exe", "winlogon.exe", "LogonUI.exe", "sihost.exe", "svchost.exe",
             "ctfmon.exe", "taskhostw.exe", "fontdrvhost.exe", "conhost.exe", "RuntimeBroker.exe", "Taskmgr.exe",
             "ApplicationFrameHost.exe", "ShellExperienceHost.exe", "ShellHost.exe", "StartMenuExperienceHost.exe",
-            "SearchHost.exe", "TextInputHost.exe", "TaskbarMonitor.exe"
+            "SearchHost.exe", "TextInputHost.exe", "TaskbarMonitor.exe", "TaskbarMonitor-Portable.exe"
         };
 
         private sealed class Target

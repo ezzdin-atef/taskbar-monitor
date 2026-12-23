@@ -30,7 +30,8 @@ $common = @(
 )
 
 Write-AssemblyInfo "$obj\AppInfo.cs" 'Taskbar Monitor'
-$app = Join-Path $out 'TaskbarMonitor.exe'
+# Released on its own as the portable version; the installer writes it as TaskbarMonitor.exe.
+$app = Join-Path $out $(if ($Setup) { 'TaskbarMonitor-Portable.exe' } else { 'TaskbarMonitor.exe' })
 & $csc @common "/out:$app" "/win32icon:$root\assets\app.ico" "$root\src\*.cs" "$obj\AppInfo.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed. If the exe is in use, exit Taskbar Monitor first.' }
 Write-Host "Built $app ($version)"
